@@ -1,0 +1,78 @@
+version: "3.8"
+
+services:
+  postgres:
+    image: timescale/timescaledb:latest-pg15
+    container_name: gateway-postgres
+    environment:
+      POSTGRES_DB: gateway_platform
+      POSTGRES_USER: gateway
+      POSTGRES_PASSWORD: gateway_secret_2024
+    ports:
+      - "5432:5432"
+    volumes:
+      - pg_data:/var/lib/postgresql/data
+      - ./backend/init-db.sql:/docker-entrypoint-initdb.d/init.sql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U gateway -d gateway_platform"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  mosquitto:
+    image: eclipse-mosquitto:2
+    container_name: gateway-mqtt
+    ports:
+      - "1883:1883"
+      - "9001:9001"
+    volumes:
+      - ./mqtt-broker/mosquitto.conf:/mosquitto/config/mosquitto.conf
+      - mqtt_data:/mosquitto/data
+      - mqtt_log:/mosquitto/log
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: gateway-backend
+    environment:
+      DATABASE_URL: postgresql+asyncpg://gateway:gateway_secret_2024@postgres:5432/gateway_platform
+      MQTT_BROKER_HOST: mosquitto
+      MQTT_BROKER_PORT: 1883
+      DIFF_ENGINE_URL: http://diff-engine:8001
+      CORS_ORIGINS: '["http://localhost:5173"]'
+    ports:
+      - "8000:8000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      mosquitto:
+        condition: service_started
+
+  diff-engine:
+    build:
+      context: ./diff-engine
+      dockerfile: Dockerfile
+    container_name: gateway-diff-engine
+    environment:
+      STORAGE_PATH: /data/firmware
+    ports:
+      - "8001:8001"
+    volumes:
+      - firmware_data:/data/firmware
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: gateway-frontend
+    ports:
+      - "5173:80"
+    depends_on:
+      - backend
+
+volumes:
+  pg_data:
+  mqtt_data:
+  mqtt_log:
+  firmware_data:

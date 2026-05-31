@@ -1,0 +1,30 @@
+{
+  "gateway_id": "{{ gateway_id }}",
+  "mqtt_broker": "{{ mqtt_broker_host }}",
+  "mqtt_port": {{ mqtt_port | default(1883) }},
+  "device_name": "{{ device_name }}",
+  "location": "{{ location | default('default') }}",
+  "log_level": "{{ log_level | default('INFO') }}",
+  "heartbeat_interval": {{ heartbeat_interval | default(30) }},
+  "data_upload_interval": {{ data_upload_interval | default(60) }},
+  "interfaces": {
+    {% for iface in interfaces %}
+    "{{ iface.name }}": {
+      "type": "{{ iface.type }}",
+      "enabled": {{ iface.enabled | default(true) | lower }},
+      "ip": "{{ iface.ip | default('') }}",
+      "netmask": "{{ iface.netmask | default('') }}",
+      "gateway": "{{ iface.gateway | default('') }}"
+    }{% if not loop.last %},{% endif %}
+    {% endfor %}
+  },
+  "protocols": {
+    {% for proto in protocols %}
+    "{{ proto.name }}": {
+      "enabled": {{ proto.enabled | default(true) | lower }},
+      "port": {{ proto.port }},
+      "slave_id": {{ proto.slave_id | default(1) }}
+    }{% if not loop.last %},{% endif %}
+    {% endfor %}
+  }
+}

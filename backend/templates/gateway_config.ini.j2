@@ -1,0 +1,28 @@
+# {{ device_name }} Edge Gateway Configuration
+# Generated at {{ generated_at }}
+
+[Network]
+HostName={{ hostname | default(device_name) }}
+{% for iface in interfaces %}
+
+[Interface:{{ iface.name }}]
+Type={{ iface.type }}
+Enabled={{ iface.enabled | default('yes') }}
+{% if iface.ip %}IPAddress={{ iface.ip }}{% endif %}
+{% if iface.netmask %}Netmask={{ iface.netmask }}{% endif %}
+{% if iface.gateway %}Gateway={{ iface.gateway }}{% endif %}
+{% endfor %}
+
+[MQTT]
+Broker={{ mqtt_broker_host }}
+Port={{ mqtt_port | default(1883) }}
+ClientID={{ gateway_id }}
+KeepAlive={{ heartbeat_interval | default(30) }}
+
+[Logging]
+Level={{ log_level | default('INFO') }}
+MaxSize={{ log_max_size | default(10485760) }}
+
+[DataCollection]
+UploadInterval={{ data_upload_interval | default(60) }}
+Buffer={{ data_buffer_size | default(1000) }}
